@@ -18,7 +18,6 @@ load_dotenv()
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sentence_transformers import SentenceTransformer
 from langchain_groq import ChatGroq
 from pydantic import BaseModel
 
@@ -68,12 +67,7 @@ async def lifespan(app: FastAPI):
         except Exception as e:
             logger.error(f"Failed to load Groq LLM: {e}")
 
-    try:
-        logger.info("Initializing SentenceTransformer embedding model...")
-        SentenceTransformer("all-MiniLM-L6-v2")
-        logger.info("Embedding model loaded successfully.")
-    except Exception as e:
-        logger.error(f"Failed to load embedding model: {e}")
+
 
     yield
     logger.info("Shutting down ACM AI Microservice...")
