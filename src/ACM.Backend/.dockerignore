@@ -1,0 +1,30 @@
+
+# Build artifacts
+bin/
+obj/
+
+# Git files
+.git/
+.gitignore
+
+# IDE files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Local environment and configuration
+.env
+.env.*
+appsettings.Development.json
+
+# Uploaded files
+uploads/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Documentation
+README.md
