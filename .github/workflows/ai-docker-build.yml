@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   build:
@@ -38,7 +39,19 @@ jobs:
 
       - name: Test application import
         run: |
-           docker run --rm \
+          docker run --rm \
             -e GROQ_API_KEY=gsk_dummy_test_key \
             acm-ai:test \
             python -c "from app.main import app; print('FastAPI import successful')"
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish Docker image
+        run: |
+          docker tag acm-ai:test ghcr.io/shehan-dissanayake/acm-ai:latest
+          docker push ghcr.io/shehan-dissanayake/acm-ai:latest
