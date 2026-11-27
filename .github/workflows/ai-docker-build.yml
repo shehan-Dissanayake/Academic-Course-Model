@@ -38,4 +38,7 @@ jobs:
 
       - name: Test application import
         run: |
-          docker run --rm acm-ai:test python -c "from app.main import app; print('FastAPI import successful')"
+           docker run --rm \
+            -e GROQ_API_KEY=gsk_dummy_test_key \
+            acm-ai:test \
+            python -c "from app.main import app; print('FastAPI import successful')"
