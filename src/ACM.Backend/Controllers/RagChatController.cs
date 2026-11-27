@@ -28,12 +28,12 @@ namespace ACM.Backend.Controllers
             if (file == null || file.Length == 0)
                 return BadRequest("File is missing.");
             
-            var client = _httpClientFactory.CreateClient();
+            var client = _httpClientFactory.CreateClient("AIBackend");
             using var content = new System.Net.Http.MultipartFormDataContent();
             using var stream = file.OpenReadStream();
             content.Add(new System.Net.Http.StreamContent(stream), "file", file.FileName);
             
-            var response = await client.PostAsync("http://localhost:8000/api/ai/rag/process-pdf", content);
+            var response = await client.PostAsync("api/ai/rag/process-pdf", content);
             if (!response.IsSuccessStatusCode)
                 return StatusCode(500, "Python service failed");
 
@@ -61,9 +61,9 @@ namespace ACM.Backend.Controllers
             var historyEntities = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Where(_context.Set<ChatMessage>(), m => m.SessionId == request.SessionId));
             var history = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(historyEntities, m => new { role = m.Sender, content = m.Content }));
 
-            var client = _httpClientFactory.CreateClient();
+            var client = _httpClientFactory.CreateClient("AIBackend");
             var payload = new { query = request.Query, history = history, context_chunks = new List<string>() };
-            var response = await client.PostAsJsonAsync("http://localhost:8000/api/ai/rag/chat", payload);
+            var response = await client.PostAsJsonAsync("api/ai/rag/chat", payload);
             
             if (!response.IsSuccessStatusCode)
                 return StatusCode(500, "Python service failed");

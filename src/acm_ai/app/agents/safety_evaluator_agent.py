@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
 from app.tools.member4_tools import compute_deterministic_grade, create_draft_remedial_plan
+from app.config import settings
 
 _CORRUPTED_RECOMMENDATION = re.compile(
     r"(?:topic){2,}|(?:module){2,}|standard:\s*topic\s*\d+\s*topic",
@@ -96,7 +97,7 @@ class SafetyEvaluatorAgent:
         # 4. HTTP Bridge: Post evaluation results to ASP.NET Core Web API (Standard Library)
         if send_to_backend:
             try:
-                backend_url = "http://localhost:5000/api/approval/evaluate"
+                backend_url = f"{settings.ACM_BACKEND_URL}/api/approval/evaluate"
                 backend_payload = {
                     "sessionId": data.session_id,
                     "studentId": data.student_id,
@@ -109,14 +110,23 @@ class SafetyEvaluatorAgent:
                     "remedialActionItems": remedial_data["action_items"]
                 }
                 json_bytes = json.dumps(backend_payload).encode("utf-8")
+                if not settings.INTERNAL_API_KEY:
+                  raise RuntimeError("INTERNAL_API_KEY is not configured.")
+
                 req = urllib.request.Request(
-                    backend_url,
-                    data=json_bytes,
-                    headers={"Content-Type": "application/json"},
-                    method="POST"
-                )
-                with urllib.request.urlopen(req, timeout=5) as response:
-                    print(f"[HTTP Sync] Backend status code: {response.getcode()}")
+    backend_url,
+    data=json_bytes,
+    headers={
+        "Content-Type": "application/json",
+        "X-Internal-API-Key": settings.INTERNAL_API_KEY
+    },
+    method="POST"
+)
+                with urllib.request.urlopen(
+                    req,
+                    timeout=settings.ACM_BACKEND_TIMEOUT_SECONDS
+                ) as response:
+                  print(f"[HTTP Sync] Backend status code: {response.getcode()}")
             except Exception as e:
                 print(f"[HTTP Sync Warning] Backend API unreachable: {e}")
 

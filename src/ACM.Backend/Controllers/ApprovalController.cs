@@ -1,5 +1,7 @@
-namespace ACM.Backend.Controllers;
 
+namespace ACM.Backend.Controllers;
+using System.Security.Cryptography;
+using System.Text;
 using System.Security.Claims;
 using ACM.Backend.Core.DTOs.Member4;
 using ACM.Backend.Core.Entities;
@@ -17,27 +19,56 @@ public class ApprovalController : ControllerBase
     private readonly IEmailService _emailService;
     private readonly ILogger<ApprovalController> _logger;
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IConfiguration _configuration;
 
-    public ApprovalController(
-        IApprovalService approvalService,
-        IEmailService emailService,
-        ILogger<ApprovalController> logger,
-        IServiceScopeFactory scopeFactory)
-    {
-        _approvalService = approvalService;
-        _emailService = emailService;
-        _logger = logger;
-        _scopeFactory = scopeFactory;
-    }
+public ApprovalController(
+    IApprovalService approvalService,
+    IEmailService emailService,
+    ILogger<ApprovalController> logger,
+    IServiceScopeFactory scopeFactory,
+    IConfiguration configuration)
+{
+    _approvalService = approvalService;
+    _emailService = emailService;
+    _logger = logger;
+    _scopeFactory = scopeFactory;
+    _configuration = configuration;
+}
 
     /// <summary>
     /// Processes final session metrics and calculates mastery score / HITL approval state.
     /// Called by Session completion or Python Agent Subsystem.
     /// </summary>
     [HttpPost("evaluate")]
-    public async Task<IActionResult> EvaluateSession([FromBody] SessionFinalTranscriptDTO dto)
+public async Task<IActionResult> EvaluateSession(
+    [FromBody] SessionFinalTranscriptDTO dto)
+{
+    // Validate internal service authentication
+    var expectedKey = _configuration["InternalApi:Key"];
+
+    if (string.IsNullOrWhiteSpace(expectedKey))
     {
-        if (dto == null) return BadRequest("Invalid session data.");
+        _logger.LogError("Internal API key is not configured.");
+
+        return StatusCode(
+            StatusCodes.Status503ServiceUnavailable,
+            new { message = "Internal service unavailable." });
+    }
+
+    if (!Request.Headers.TryGetValue(
+            "X-Internal-API-Key", out var providedKey)
+        || providedKey.Count != 1
+        || !CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(expectedKey),
+            Encoding.UTF8.GetBytes(providedKey.ToString())))
+    {
+        return Unauthorized(new
+        {
+            message = "Invalid or missing internal API key."
+        });
+    }
+
+    if (dto == null) return BadRequest("Invalid session data.");
 
         var report = await _approvalService.ProcessSessionEvaluationAsync(dto);
 

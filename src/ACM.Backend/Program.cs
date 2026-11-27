@@ -84,9 +84,19 @@ builder.Services.AddAuthentication(options =>
 // Member 1 - Register User Services
 builder.Services.AddScoped<JwtTokenGenerator>();
 builder.Services.AddScoped<IUserService, UserService>();
+var aiBackendUrl = builder.Configuration["AIBackend:BaseUrl"]
+                   ?? "http://localhost:8000/";
+
+builder.Services.AddHttpClient("AIBackend", client =>
+{
+    client.BaseAddress = new Uri(aiBackendUrl);
+    client.Timeout = TimeSpan.FromSeconds(120);
+});
+
 builder.Services.AddHttpClient<KnowledgeAuditorService>(client =>
 {
-    client.BaseAddress = new Uri("http://localhost:8000/"); // Python FastAPI server URL
+    client.BaseAddress = new Uri(aiBackendUrl);
+    client.Timeout = TimeSpan.FromSeconds(120);
 });
 
 
@@ -141,6 +151,18 @@ app.UseAuthorization();
 app.MapControllers();
 
 // Member 1 - Seed Database with Test Data
-await app.SeedDatabaseAsync();
+// Seed database only when explicitly enabled,
+// or by default during local development.
+var enableSeeding = builder.Configuration.GetValue<bool?>(
+    "Database:EnableSeeding") ?? app.Environment.IsDevelopment();
+
+if (enableSeeding)
+{
+    await app.SeedDatabaseAsync();
+}
+else
+{
+    app.Logger.LogInformation("Database seeding is disabled.");
+}
 
 app.Run();

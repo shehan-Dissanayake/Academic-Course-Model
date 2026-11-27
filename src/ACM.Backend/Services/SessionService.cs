@@ -16,17 +16,21 @@ namespace ACM.Backend.Services
 {
     public class SessionService : ISessionService
     {
-        private readonly ACMDbContext _context;
-        private readonly HttpClient _httpClient;
-        private readonly IConfiguration _config;
-
+       private readonly ACMDbContext _context;
+       private readonly HttpClient _httpClient;
+       private readonly HttpClient _aiHttpClient;
+       private readonly IConfiguration _config;
         // Inject Database, HttpClient, and Configuration (for Secrets)
-        public SessionService(ACMDbContext context, IHttpClientFactory httpClientFactory, IConfiguration config)
-        {
-            _context = context;
-            _httpClient = httpClientFactory.CreateClient();
-            _config = config;
-        }
+        public SessionService(
+    ACMDbContext context,
+    IHttpClientFactory httpClientFactory,
+    IConfiguration config)
+{
+    _context = context;
+    _httpClient = httpClientFactory.CreateClient();
+    _aiHttpClient = httpClientFactory.CreateClient("AIBackend");
+    _config = config;
+}
 
         public async Task<StudySession> StartSessionAsync(SessionStartDto dto)
         {
@@ -148,7 +152,8 @@ namespace ACM.Backend.Services
 
             var jsonPayload = JsonSerializer.Serialize(payload);
             var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
-            var response = await _httpClient.PostAsync("http://127.0.0.1:8000/api/ai/process", content);
+            var response = await _aiHttpClient.PostAsync(
+    "api/ai/process", content);
             if (!response.IsSuccessStatusCode)
                 throw new Exception($"Python AI Service failed with status code: {response.StatusCode}");
 
@@ -297,7 +302,8 @@ namespace ACM.Backend.Services
             var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
 
             // Post to the newly added Python endpoint
-            var response = await _httpClient.PostAsync("http://127.0.0.1:8000/api/internal/evaluate-session", content);
+            var response = await _aiHttpClient.PostAsync(
+    "api/internal/evaluate-session", content);
             if (!response.IsSuccessStatusCode)
             {
                 throw new Exception($"Python Evaluator Service failed: {response.StatusCode}");
