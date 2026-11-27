@@ -1,0 +1,41 @@
+name: AI Backend Docker Build
+
+on:
+  push:
+    branches:
+      - production
+    paths:
+      - 'src/acm_ai/**'
+      - '.github/workflows/ai-docker-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build AI backend Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./src/acm_ai
+          file: ./src/acm_ai/Dockerfile
+          push: false
+          load: true
+          tags: acm-ai:test
+
+      - name: Verify Docker image
+        run: docker image inspect acm-ai:test
+
+      - name: Test application import
+        run: |
+          docker run --rm acm-ai:test python -c "from app.main import app; print('FastAPI import successful')"
