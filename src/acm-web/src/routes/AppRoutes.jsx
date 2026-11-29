@@ -33,21 +33,7 @@ export default function AppRoutes() {
             <Route path="/sessions" element={<SessionArchivePage />} />
             <Route path="/session-monitor" element={<SessionArchivePage />} />
           </Route>
-          <Route path="/chat" element={
-    import.meta.env.PROD ? (
-        <div className="p-8 text-center">
-            <h2 className="text-xl font-semibold">
-                Academic Intelligence
-            </h2>
-            <p className="mt-3 opacity-70">
-                This feature is temporarily unavailable
-                in the hosted demo.
-            </p>
-        </div>
-    ) : (
-        <ChatWorkspace />
-    )
-} />
+<Route path="/chat" element={<ChatWorkspace />} />
         </Route>
       </Route>
 

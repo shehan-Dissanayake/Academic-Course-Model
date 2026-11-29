@@ -4,7 +4,9 @@ import remarkGfm from 'remark-gfm';
 import { useLanguageStore } from '../../store/languageStore';
 
 /* ─── Constants ─────────────────────────────────────────────────────────── */
-const AI_BASE = 'http://localhost:8000';
+const AI_BASE = (
+    import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+).replace(/\/api\/?$/, '');
 
 /* ─── i18n strings ──────────────────────────────────────────────────────── */
 const STRINGS = {
